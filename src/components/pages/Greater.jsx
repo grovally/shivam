@@ -234,7 +234,7 @@ export default function GreateNoida() {
     "KP-IV",
     "KP-V",
     "K.P-II",
-   
+
   ];
 
   const classifyItem = (item) => {
@@ -278,7 +278,7 @@ export default function GreateNoida() {
         <h2 className="text-center text-4xl text-black sm:text-5xl lg:text-6xl font-bold tracking-tight mb-4">
           Greater Noida <span className="text-red-500">Sector</span> Maps
         </h2>
-       
+
 
         {/* FILTER AREA (shared search + sort, applies to both sections) */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-14 rounded-2xl border border-black/10 bg-white/70 backdrop-blur-xl p-3 shadow-sm">

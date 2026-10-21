@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { Download, MapPin, ExternalLink } from "lucide-react";
-import { useEffect } from "react";
+import { Download, MapPin, ExternalLink, Train, GraduationCap, Hospital, Building2, HelpCircle, ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
 import { greaterNoida } from "../data/greaterNoidaData";
 import {
   getSlugFromTitle,
@@ -17,6 +17,11 @@ export default function GreaterNoidaDetail() {
   const cleanId = sanitizeSlug(normalizedId);
   const matchKey = normalizeForMatch(normalizedId);
   const parsedId = Number(normalizedId);
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  useEffect(() => {
+    setIsExpanded(false);
+  }, [id]);
 
   // =====================================================
   // FIND MAP
@@ -170,6 +175,10 @@ export default function GreaterNoidaDetail() {
 
   return (
     <div className="min-h-screen mt-10 bg-white text-black pt-20">
+      {/* 1. H1 Page Title */}
+      <h1 className="text-3xl sm:text-4xl lg:text-5xl text-center mb-2 font-bold leading-tight text-gray-900">
+        {map.pageTitle || map.title}
+      </h1>
 
       {/* IMAGE */}
       <div className="flex justify-center px-4 sm:px-6 lg:px-8">
@@ -187,7 +196,6 @@ export default function GreaterNoidaDetail() {
 
         {/* Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 sm:justify-between">
-
           <button
             onClick={() => navigate(-1)}
             className="w-full sm:w-auto rounded-xl bg-gray-900 px-6 py-3 text-white font-semibold hover:bg-black transition"
@@ -202,77 +210,199 @@ export default function GreaterNoidaDetail() {
             <Download size={18} />
             Download Map
           </button>
-
         </div>
 
-        {/* Title */}
-        <h1 className="mt-8 text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight">
-          {map.title}
-        </h1>
 
-        {/* Badge */}
-        <div className="mt-5">
-          <span className="inline-flex rounded-full bg-red-600 px-5 py-2 text-sm sm:text-base font-medium text-white">
-            📍 Greater Noida
-          </span>
-        </div>
-
-        {/* Description */}
-        <p className="mt-4 text-base sm:text-lg leading-8 text-gray-700 whitespace-pre-line">
-          {map.description ||
-            `Explore detailed map information of ${map.title}.
-
-This location map provides complete sector planning, connectivity details and area overview.`}
-        </p>
-
-        {/* Map Details */}
-        <div className="mt-12">
-
-          <h2 className="text-2xl sm:text-3xl font-bold">
-            Map Details
+        {/* 2. H2 Layout Plan Heading */}
+        {map.layoutHeading && (
+          <h2 className="mt-3 text-xl sm:text-2xl text-center font-semibold text-gray-700 leading-snug">
+            {map.layoutHeading}
           </h2>
+        )}
 
-          <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50 p-6 shadow-sm">
+        {/* 3. H2 Explore Heading */}
+        {map.exploreHeading && (
+          <h2 className="mt-6 text-3xl sm:text-4xl lg:text-5xl sm:text-xl font-medium text-gray-900">
+            {map.exploreHeading}
+          </h2>
+        )}
 
-            <ul className="space-y-4 text-base sm:text-lg text-gray-800">
+        {/* 4. Nearby Locality Overview Section */}
+        {(map.localityHeading ||
+          map.connectivity?.length > 0 ||
+          map.schools?.length > 0 ||
+          map.hospitals?.length > 0 ||
+          map.societies?.length > 0) && (
+            <div className="mt-6">
+              <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 pb-3 border-b border-gray-200">
+                {map.localityHeading || "Nearby Locality Overview"}
+              </h3>
 
-              <li>
-                ✅ <span className="font-semibold">Location :</span> Greater Noida
-              </li>
+              <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Connectivity */}
+                {map.connectivity?.length > 0 && (
+                  <div className="rounded-2xl border border-gray-200 bg-gray-50 p-6 shadow-sm">
+                    <div className="flex items-center gap-2.5 text-red-600 font-bold text-lg mb-4">
+                      <Train size={22} />
+                      <span>{map.connectivityHeading || "Connectivity"}</span>
+                    </div>
+                    <ul className="space-y-2.5 text-gray-700 text-base">
+                      {map.connectivity.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-red-500 font-bold">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-              <li>
-                ✅ <span className="font-semibold">Authority :</span> Greater Noida Industrial Development Authority (GNIDA)
-              </li>
+                {/* Schools & Colleges */}
+                {map.schools?.length > 0 && (
+                  <div className="rounded-2xl border border-gray-200 bg-gray-50 p-6 shadow-sm">
+                    <div className="flex items-center gap-2.5 text-blue-600 font-bold text-lg mb-4">
+                      <GraduationCap size={22} />
+                      <span>{map.schoolsHeading || "Schools & Colleges"}</span>
+                    </div>
+                    <ul className="space-y-2.5 text-gray-700 text-base">
+                      {map.schools.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-blue-500 font-bold">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-              <li>
-                ✅ <span className="font-semibold">Category :</span> Residential / Commercial Map
-              </li>
+                {/* Hospitals */}
+                {map.hospitals?.length > 0 && (
+                  <div className="rounded-2xl border border-gray-200 bg-gray-50 p-6 shadow-sm">
+                    <div className="flex items-center gap-2.5 text-emerald-600 font-bold text-lg mb-4">
+                      <Hospital size={22} />
+                      <span>{map.hospitalsHeading || "Hospitals"}</span>
+                    </div>
+                    <ul className="space-y-2.5 text-gray-700 text-base">
+                      {map.hospitals.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-emerald-500 font-bold">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-              <li>
-                ✅ <span className="font-semibold">Status :</span> Updated Planning Map
-              </li>
+                {/* Societies */}
+                {map.societies?.length > 0 && (
+                  <div className="rounded-2xl border border-gray-200 bg-gray-50 p-6 shadow-sm">
+                    <div className="flex items-center gap-2.5 text-purple-600 font-bold text-lg mb-4">
+                      <Building2 size={22} />
+                      <span>{map.societiesHeading || "Societies"}</span>
+                    </div>
+                    <ul className="space-y-2.5 text-gray-700 text-base">
+                      {map.societies.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-purple-500 font-bold">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
-            </ul>
+        {/* 5. About Section */}
+        <div className="mt-12">
+          <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4 pb-2 border-b border-gray-200">
+            {map.aboutHeading || `About ${map.title}, Greater Noida, Uttar Pradesh`}
+          </h3>
 
-          </div>
+          {(() => {
+            const aboutContent =
+              map.about ||
+              map.description ||
+              `Explore detailed map information of ${map.title}.
 
+This location map provides complete sector planning, connectivity details and area overview.`;
+            const isLong = (aboutContent || "").length > 300 || (aboutContent || "").split("\n").length > 3;
+
+            return (
+              <div>
+                <div className="relative">
+                  <p
+                    className={`mt-4 text-base sm:text-lg leading-8 text-gray-700 whitespace-pre-line transition-all duration-300 ${!isExpanded && isLong ? "line-clamp-4 overflow-hidden" : ""
+                      }`}
+                  >
+                    {aboutContent}
+                  </p>
+
+                  {!isExpanded && isLong && (
+                    <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white via-white/80 to-transparent pointer-events-none" />
+                  )}
+                </div>
+
+                {isLong && (
+                  <button
+                    onClick={() => setIsExpanded(!isExpanded)}
+                    className="mt-3 inline-flex items-center gap-1.5 font-semibold text-red-600 hover:text-red-700 transition"
+                    aria-expanded={isExpanded}
+                  >
+                    <span>{isExpanded ? "Read Less" : "Read More"}</span>
+                    <ChevronDown
+                      size={18}
+                      className={`transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
-        {/* Location Map */}
+        {/* 6. Frequently Asked Questions */}
+        {map.faqs?.length > 0 && (
+          <div className="mt-12">
+            <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2 mb-6 pb-2 border-b border-gray-200">
+              <HelpCircle className="text-red-600" size={26} />
+              Frequently Asked Questions – {map.pageTitle || map.title}
+            </h3>
+
+            <div className="space-y-4">
+              {map.faqs.map((faq, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-gray-200 bg-gray-50 p-6 shadow-sm"
+                >
+                  <h4 className="text-lg font-bold text-gray-900 mb-2">
+                    {faq.question}
+                  </h4>
+                  <p className="text-base text-gray-700 leading-relaxed">
+                    {faq.answer}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 7. Sector Location */}
         <div className="mt-12">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-2 border-b border-gray-200">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
+              <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2">
                 <MapPin className="text-red-600" size={28} />
-                Location Map
-              </h2>
+                {map.locationHeading || "Sector Location"}
+              </h3>
               <p className="mt-1 text-sm sm:text-base text-gray-600">
-                Explore the exact live location and surrounding road network of {map.title} on Google Maps.
+                Explore the live location and surrounding road network of {map.pageTitle || map.title} on Google Maps.
               </p>
             </div>
 
             <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${map.title}, Greater Noida, Uttar Pradesh`)}`}
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${map.pageTitle || map.title}, Greater Noida, Uttar Pradesh`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 self-start rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-800 shadow-sm hover:border-red-500 hover:text-red-600 hover:bg-red-50/40 transition"
@@ -284,8 +414,8 @@ This location map provides complete sector planning, connectivity details and ar
 
           <div className="relative w-full rounded-2xl border border-gray-200 overflow-hidden bg-gray-100 shadow-md">
             <iframe
-              title={`${map.title} Location Map`}
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(`${map.title}, Greater Noida, Uttar Pradesh`)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+              title={`${map.pageTitle || map.title} Sector Location Map`}
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(`${map.pageTitle || map.title}, Greater Noida, Uttar Pradesh`)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
               className="w-full h-[380px] sm:h-[450px] lg:h-[480px] border-0"
               loading="lazy"
               allowFullScreen
@@ -293,6 +423,30 @@ This location map provides complete sector planning, connectivity details and ar
             />
           </div>
         </div>
+
+        {/* 8. Chhabra Properties Footer CTA */}
+        {/* <div className="mt-14 mb-6 rounded-2xl bg-gradient-to-r from-gray-900 to-black p-8 text-center text-white shadow-lg">
+          <h3 className="text-xl sm:text-2xl font-bold">
+            {map.dealerHeading || "Chhabra Properties Property Dealers In Greater Noida"}
+          </h3>
+          <p className="mt-2 text-sm sm:text-base text-gray-300 max-w-2xl mx-auto">
+            Looking to buy, sell, or invest in properties in {map.pageTitle || map.title}? Get in touch with our expert real estate consultants today.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-4">
+            <a
+              href="tel:+919999090047"
+              className="rounded-xl bg-red-600 px-6 py-2.5 text-sm sm:text-base font-semibold text-white hover:bg-red-700 transition"
+            >
+              📞 Call Now: +91 9999090047
+            </a>
+            <button
+              onClick={() => navigate('/contact')}
+              className="rounded-xl border border-white/20 bg-white/10 px-6 py-2.5 text-sm sm:text-base font-semibold text-white hover:bg-white/20 transition"
+            >
+              Contact Us
+            </button>
+          </div>
+        </div> */}
 
       </div>
 
