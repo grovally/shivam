@@ -11,7 +11,7 @@ export default function Shivam() {
       description:
         "Premium residential apartments, commercial spaces, villas, and investment opportunities across Noida.",
       image:
-        "https://res.cloudinary.com/bzbcmzrn/image/upload/f_auto,q_auto,w_1200/v1784890507/SECTOR_-_49_eohwnd.png",
+        "https://res.cloudinary.com/bzbcmzrn/image/upload/v1797335755/MP-NOIDA.jpg_eezxsj.webp",
       path: "/noida",
     },
     {
@@ -27,7 +27,7 @@ export default function Shivam() {
       description:
         "Industrial plots, premium residential projects, and investment options near the upcoming Jewar Airport.",
       image:
-        "https://res.cloudinary.com/bzbcmzrn/image/upload/f_auto,q_auto,w_1200/v1785231930/MP-_SECTOR-18-20_1_rrfu1g.png",
+        "https://res.cloudinary.com/bzbcmzrn/image/upload/v1797336379/MP-YAMUNA-2031-1_y0idwz.webp",
       path: "/yamuna-expressway",
     },
   ];
