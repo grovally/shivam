@@ -1,4 +1,6 @@
 import fs from "fs";
+import { termsMetadata } from "./src/components/data/termsMetadata.js";
+import { privacyMetadata } from "./src/components/data/privacyMetadata.js";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
@@ -135,6 +137,25 @@ function buildHtml(title, description, image, url, ogTitle) {
 // ── write a route ─────────────────────────────────────────────────
 const generatedPaths = new Set();
 
+// Keep the initial metadata for client-side navigation away from a direct legal page visit.
+function legalHtml({ title, description, url }) {
+  return baseHtml
+    .replace(/<title>([^<]*)<\/title>/i, (_, original) =>
+      `<title data-original="${escapeHtml(original.trim())}">${escapeHtml(title)}</title>`)
+    .replace(/(<link rel="canonical" )href="([^"]*)"/i,
+      `$1data-original="$2" href="${url}"`)
+    .replace(/(<meta (?:name|property)="((?:og:|twitter:)?(?:description|title)|og:url)"\s+)content="([^"]*)"/gi,
+      (_, start, name, original) => {
+        const value = name === "og:url" ? url : name.endsWith("title") ? title : description;
+        return `${start}data-original="${original}" content="${escapeHtml(value)}"`;
+      });
+}
+
+const legalPages = new Map([
+  ["/terms", termsMetadata],
+  ["/privacy-policy", privacyMetadata],
+]);
+
 function writeRoute(routePath, title, description, image, ogTitle) {
   // Normalize route path to prevent invalid filesystem characters/trailing spaces
   const normalizedPath = routePath
@@ -148,7 +169,9 @@ function writeRoute(routePath, title, description, image, ogTitle) {
   generatedPaths.add(normalizedPath);
 
   const url = `${BASE_URL}${normalizedPath}`;
-  const html = buildHtml(title, description, image, url, ogTitle);
+  const html = legalPages.has(normalizedPath)
+    ? legalHtml(legalPages.get(normalizedPath))
+    : buildHtml(title, description, image, url, ogTitle);
 
   const relativeDir = normalizedPath.replace(/^\//, "");
   const outDir = path.join(distDir, relativeDir);
@@ -198,6 +221,7 @@ function processSection(prefix, dataset, defaultRegion) {
   }
 }
 
+for (const route of legalPages.keys()) writeRoute(route);
 console.log("Generating Noida map routes...");
 writeRoute(
   "/noida",

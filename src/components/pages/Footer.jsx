@@ -333,7 +333,7 @@ export default function Footer() {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white sm:gap-6 sm:text-sm">
-              <Link to="/privacy" className="transition text-white">
+              <Link to="/privacy-policy" className="transition text-white">
                 Privacy Policy
               </Link>
               <Link to="/terms" className="transition text-white">
