@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -50,6 +51,9 @@ import BlogManager from "./components/admin/BlogManger";
 
 import "./App.css";
 
+const Terms = lazy(() => import("./components/pages/Terms"));
+const PrivacyPolicy = lazy(() => import("./components/pages/PrivacyPolicy"));
+
 
 function MainLayout() {
 
@@ -62,6 +66,16 @@ function MainLayout() {
         <Navbar />
 
         <Routes>
+          <Route path="/privacy-policy" element={
+            <Suspense fallback={<div className="min-h-screen" />}>
+              <PrivacyPolicy />
+            </Suspense>
+          } />
+          <Route path="/terms" element={
+            <Suspense fallback={<div className="min-h-screen" />}>
+              <Terms />
+            </Suspense>
+          } />
 
           {/* =========================
               HOME
