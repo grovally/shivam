@@ -12,7 +12,8 @@ const locations = [
     description:
       "Chhabra Properties supplies an extensive Noida Map that illustrates an expanding and exciting city. The extensive map provides an understanding of the diversity of Noida's land use, while identifying the key commercial, residential, and industrial sectors of considerable interest to our customers who are seeking property options and are interested to learn more about Noida's complex city structure. Whether your search takes you to established sectors or emerging sectors, our Noida Map will quickly help you navigate the active real estate market in Noida. Increase your opportunities to secure advantageous locations with Chhabra Properties.",
     image:
-      "https://res.cloudinary.com/bzbcmzrn/image/upload/f_auto,q_auto,w_1200/v1784890507/SECTOR_-_49_eohwnd.png",
+      "https://res.cloudinary.com/bzbcmzrn/image/upload/v1797335755/MP-NOIDA.jpg_eezxsj.webp",
+    alt: "Noida Master Plan 2031",
   },
   {
     id: "greater-noida",
@@ -30,7 +31,8 @@ const locations = [
     description:
       "Chhabra Properties offers an in-depth map of the Yamuna Expressway Industrial Development Authority (YEIDA) to help you navigate this rapidly developing business area. Our maps show the area structure, highlighting commercial, residential, and industrial districts that will help you explore property opportunities. Whether you’re looking for new developments or established areas, our map can guide you through the YEIDA real estate landscape. Increase your investment opportunities by discovering promising locations with Chhabra Properties.",
     image:
-      "https://res.cloudinary.com/bzbcmzrn/image/upload/f_auto,q_auto,w_1200/v1785231930/MP-_SECTOR-18-20_1_rrfu1g.png",
+      "https://res.cloudinary.com/bzbcmzrn/image/upload/v1797336379/MP-YAMUNA-2031-1_y0idwz.webp",
+    alt: "Yamuna Expressway Master Plan 2031",
   },
 ];
 
@@ -376,7 +378,7 @@ export default function Maps() {
 
                   <motion.img
                     src={item.image}
-                    alt={`${item.title} property map`}
+                    alt={item.alt ?? `${item.title} property map`}
                     loading="lazy"
                     initial={{ scale: 1 }}
                     whileHover={{ scale: 1.035 }}
