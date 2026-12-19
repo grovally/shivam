@@ -1,3 +1,4 @@
+import { invalidatePublicBlogs } from "../publicBlogs";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import RichTextEditor from "./RichTextEditor";
@@ -221,6 +222,7 @@ export default function BlogForm() {
         return;
       }
 
+      invalidatePublicBlogs();
       console.log(
         "Blog saved successfully:",
         data

@@ -1,3 +1,4 @@
+import { invalidatePublicBlogs } from "../publicBlogs";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -66,7 +67,7 @@ export default function AdminDashboard() {
     if (!confirmDelete) return;
 
 
-    await fetch(
+    const response = await fetch(
       `${API}/api/blogs/${id}`,
       {
         method: "DELETE",
@@ -77,6 +78,7 @@ export default function AdminDashboard() {
       }
     );
 
+    if (response.ok) invalidatePublicBlogs();
     loadBlogs();
   };
 

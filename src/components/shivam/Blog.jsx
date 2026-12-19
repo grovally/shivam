@@ -1,39 +1,9 @@
-import { useEffect, useState } from "react";
+import { blogImage, usePublicBlogs } from "../publicBlogs";
 import { Link } from "react-router-dom";
 import { Calendar, User, ArrowRight } from "lucide-react";
 
-const API = "https://chhhabra-1.onrender.com/api/blogs";
-
 export default function Blog() {
-  const [blogs, setBlogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const fetchBlogs = async () => {
-      try {
-        setLoading(true);
-        setError("");
-
-        const response = await fetch(`${API}/`);
-
-        if (!response.ok) {
-          throw new Error(`Failed to load blogs (${response.status})`);
-        }
-
-        const data = await response.json();
-        setBlogs(Array.isArray(data) ? data : []);
-      } catch (err) {
-        console.error("Blogs Error:", err);
-        setError(err.message);
-        setBlogs([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchBlogs();
-  }, []);
+  const { data: blogs = [], loading, error } = usePublicBlogs();
 
   return (
     <section className="min-h-screen bg-white py-24 px-4 sm:px-6">
@@ -83,7 +53,7 @@ export default function Blog() {
             <h2 className="text-2xl font-semibold text-red-600">
               Unable to load blogs
             </h2>
-            <p className="text-gray-600 mt-2 text-sm">{error}</p>
+            <p className="text-gray-600 mt-2 text-sm">Please try again in a moment.</p>
             <button
               onClick={() => window.location.reload()}
               className="mt-6 px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition cursor-pointer"
@@ -110,7 +80,7 @@ export default function Blog() {
         ===================================== */}
         {!loading && !error && blogs.length > 0 && (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {blogs.map((blog) => {
+            {blogs.map((blog, index) => {
               const blogLink = `/blog/${blog.slug || blog.id}`;
               const formattedDate = blog.createdAt
                 ? new Date(blog.createdAt).toLocaleDateString("en-IN", {
@@ -130,7 +100,9 @@ export default function Blog() {
                     <Link to={blogLink} className="block overflow-hidden relative">
                       {blog.image ? (
                         <img
-                          src={blog.image}
+                          src={blogImage(blog.image, 840)}
+                          loading={index === 0 ? "eager" : "lazy"}
+                          decoding="async"
                           alt={blog.title}
                           className="w-full h-56 object-cover group-hover:scale-105 transition duration-500"
                         />

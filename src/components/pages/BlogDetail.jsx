@@ -1,20 +1,16 @@
 import { useEffect, useState, useMemo, useRef } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { useParams, Link } from "react-router-dom";
 import {
   Calendar,
-  User,
   Clock,
   ArrowLeft,
   Sparkles,
   ArrowUp,
   ChevronRight,
   BookOpen,
-  Phone,
-  MessageCircle,
 } from "lucide-react";
 
-const API = "https://chhhabra-1.onrender.com/api/blogs";
+import { blogImage, usePublicBlogs } from "../publicBlogs";
 
 /**
  * Format raw content if plain text or sanitize/normalize HTML
@@ -55,12 +51,11 @@ function updateCanonicalUrl(url) {
 export default function BlogDetail() {
   const { id, slug } = useParams();
   const blogIdentifier = slug || id;
-  const navigate = useNavigate();
 
-  const [blog, setBlog] = useState(null);
-  const [relatedBlogs, setRelatedBlogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { data: blog, list = [], loading, error } = usePublicBlogs(blogIdentifier);
+  const relatedBlogs = list.filter(item =>
+    String(item.slug || item.id) !== String(blog?.slug || blog?.id)
+  ).slice(0, 3);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showBackToTop, setShowBackToTop] = useState(false);
 
@@ -70,85 +65,6 @@ export default function BlogDetail() {
   // Scroll to top on route change
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [blogIdentifier]);
-
-  // Fetch blog data
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadBlogData() {
-      try {
-        setLoading(true);
-        setError("");
-
-        let matchedBlog = null;
-        let allBlogs = [];
-
-        // 1. Try fetching directly by slug or id
-        try {
-          const directRes = await fetch(`${API}/${blogIdentifier}`);
-          if (directRes.ok) {
-            const data = await directRes.json();
-            if (data && (data.id || data.slug || data.title)) {
-              matchedBlog = data;
-            }
-          }
-        } catch {
-          // Fall through to list fetch
-        }
-
-        // 2. Fetch all blogs for fallback lookup & related articles
-        try {
-          const listRes = await fetch(`${API}/`);
-          if (listRes.ok) {
-            const listData = await listRes.json();
-            if (Array.isArray(listData)) {
-              allBlogs = listData;
-              if (!matchedBlog) {
-                matchedBlog = listData.find(
-                  (b) =>
-                    String(b.slug).toLowerCase() === String(blogIdentifier).toLowerCase() ||
-                    String(b.id) === String(blogIdentifier) ||
-                    String(b._id) === String(blogIdentifier)
-                );
-              }
-            }
-          }
-        } catch (listErr) {
-          console.error("Failed to fetch blog list:", listErr);
-        }
-
-        if (!isMounted) return;
-
-        if (!matchedBlog) {
-          setError("Blog article not found or has been removed.");
-          setBlog(null);
-        } else {
-          setBlog(matchedBlog);
-          // Set related blogs (excluding current)
-          const others = allBlogs.filter(
-            (b) =>
-              String(b.slug || b.id) !== String(matchedBlog.slug || matchedBlog.id)
-          );
-          setRelatedBlogs(others.slice(0, 3));
-        }
-      } catch (err) {
-        if (isMounted) {
-          console.error("Blog load error:", err);
-          setError("Unable to load blog details. Please try again later.");
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadBlogData();
-
-    return () => {
-      isMounted = false;
-    };
   }, [blogIdentifier]);
 
   // Track window scroll progress
@@ -273,10 +189,10 @@ export default function BlogDetail() {
             <BookOpen className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            Article Not Found
+            {error ? "Unable to load article" : "Article Not Found"}
           </h1>
           <p className="text-gray-500 mb-6 text-sm">
-            {error || "The blog post you're looking for doesn't exist or has been moved."}
+            {error ? "Please try again in a moment." : "The blog post you're looking for doesn't exist or has been moved."}
           </p>
           <Link
             to="/blog"
@@ -378,7 +294,8 @@ export default function BlogDetail() {
         {blog.image && (
           <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border border-neutral-100 mb-10 bg-neutral-950">
             <img
-              src={blog.image}
+              src={blogImage(blog.image, 1600)}
+              fetchPriority="high"
               alt={blog.title}
               className="w-full max-h-[520px] object-cover"
               onError={(e) => {
@@ -451,7 +368,9 @@ export default function BlogDetail() {
                   {item.image ? (
                     <div className="h-40 overflow-hidden bg-neutral-200">
                       <img
-                        src={item.image}
+                        src={blogImage(item.image, 640)}
+                        loading="lazy"
+                        decoding="async"
                         alt={item.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                       />
