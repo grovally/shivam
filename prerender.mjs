@@ -1,4 +1,5 @@
 import fs from "fs";
+import { isPublicBlog, publicCards, storageKey, maxAge, readCards, blogImage } from "./src/components/blogCards.js";
 import { termsMetadata } from "./src/components/data/termsMetadata.js";
 import { privacyMetadata } from "./src/components/data/privacyMetadata.js";
 import path from "path";
@@ -136,6 +137,62 @@ function buildHtml(title, description, image, url, ogTitle) {
 
 // ── write a route ─────────────────────────────────────────────────
 const generatedPaths = new Set();
+let initialCards;
+
+// Runs before the React bundle. Insert text with DOM APIs, never stored HTML.
+function showCards(build) {
+  if (location.pathname.replace(/\/$/, "") !== "/blog") return;
+  const saved = readCards(build);
+  if (!saved?.data.length) return;
+  window.__initialBlogCards = saved;
+  const root = document.getElementById("root");
+  const shell = document.getElementById("blog-shell").content.cloneNode(true);
+  const grid = shell.querySelector("[data-grid]");
+  for (const [index, post] of saved.data.entries()) {
+    const card = shell.querySelector("template").content.cloneNode(true);
+    const link = card.querySelector("a");
+    link.href = "/blog/" + post.slug;
+    link.textContent = post.title;
+    const img = card.querySelector("img");
+    if (post.image) {
+      img.loading = index ? "lazy" : "eager";
+      img.src = blogImage(post.image, 840);
+      img.alt = post.title;
+    }
+    grid.append(card);
+  }
+  const section = shell.querySelector("section");
+  root.append(shell);
+  setTimeout(() => section.remove(), maxAge - (Date.now() - saved.time));
+}
+
+function initialListing() {
+  const value = JSON.stringify(initialCards ?? null).replaceAll("<", "\\u003c");
+  return `<template id="blog-shell">
+    <section class="min-h-screen bg-white py-24 px-4 sm:px-6">
+      <div class="max-w-7xl mx-auto">
+        <div class="text-center mb-14">
+          <p class="text-sm font-semibold tracking-widest text-red-600 uppercase">Chhabra Properties Insights</p>
+          <h1 class="text-4xl md:text-6xl font-bold mt-3 text-neutral-900">Latest Blogs &amp; Articles</h1>
+          <p class="max-w-2xl mx-auto text-gray-600 mt-4 text-base sm:text-lg">Stay updated with expert real estate insights, Noida &amp; Greater Noida infrastructure developments, property market trends, and investment opportunities.</p>
+        </div>
+        <div data-grid class="grid md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+        <template><article class="overflow-hidden rounded-3xl border border-gray-200 bg-white">
+          <img class="w-full h-56 object-cover bg-gray-100" alt="">
+          <div class="p-6"><h2 class="text-xl sm:text-2xl font-bold text-neutral-900 line-clamp-2"><a></a></h2></div>
+        </article></template>
+      </div>
+    </section>
+  </template>
+  <script>(() => {
+    const storageKey = ${JSON.stringify(storageKey)}, maxAge = ${maxAge};
+    ${isPublicBlog}
+    ${publicCards}
+    ${readCards}
+    ${blogImage}
+    (${showCards})(${value});
+  })()</script>`;
+}
 
 // Keep the initial metadata for client-side navigation away from a direct legal page visit.
 function legalHtml({ title, description, url }) {
@@ -169,12 +226,33 @@ function writeRoute(routePath, title, description, image, ogTitle) {
   generatedPaths.add(normalizedPath);
 
   const url = `${BASE_URL}${normalizedPath}`;
-  const html = legalPages.has(normalizedPath)
+  let html = legalPages.has(normalizedPath)
     ? legalHtml(legalPages.get(normalizedPath))
     : buildHtml(title, description, image, url, ogTitle);
 
+  if (normalizedPath === "/blog" || normalizedPath.startsWith("/blog/")) {
+    html = html.replace("<head>", '<head>\n    <link rel="preconnect" href="https://chhhabra-1.onrender.com" crossorigin>');
+  }
+  // Overlap the first listing request with bundle download and React startup.
+  if (normalizedPath === "/blog") {
+    html = html.replace('<div id="root"></div>', match => match + initialListing());
+    html = html.replace("</head>", `  <script>
+      if (location.pathname.replace(/\\/$/, "") === "/blog" && AbortSignal.timeout) {
+        window.__publicBlogList = fetch("https://chhhabra-1.onrender.com/api/blogs/", {
+          cache: "no-store", signal: AbortSignal.timeout(10000)
+        }).catch(() => null);
+      }
+    </script>
+  </head>`);
+  }
+
   const relativeDir = normalizedPath.replace(/^\//, "");
-  const outDir = path.join(distDir, relativeDir);
+  // Windows cannot create a directory containing a colon. Keep the canonical
+  // slug and production (Linux) paths unchanged.
+  const diskPath = process.platform === "win32" && relativeDir.startsWith("blog/")
+    ? relativeDir.replaceAll(":", "%3A")
+    : relativeDir;
+  const outDir = path.join(distDir, diskPath);
 
   // 1) Write folder/index.html
   fs.mkdirSync(outDir, { recursive: true });
@@ -253,6 +331,17 @@ writeRoute(
 processSection("/yamuna-expressway", yemuna, "Yamuna Expressway HD Map");
 
 console.log("\nGenerating Blog routes...");
+let published = [];
+try {
+  const response = await fetch("https://chhhabra-1.onrender.com/api/blogs/", {
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  published = (await response.json()).filter(isPublicBlog);
+  initialCards = { time: Date.now(), data: publicCards(published) };
+} catch (error) {
+  console.warn("Blog snapshot unavailable:", error.message);
+}
 writeRoute(
   "/blog",
   "Real Estate Blogs & Market Insights",
@@ -261,30 +350,11 @@ writeRoute(
   "Real Estate Blogs & Market Insights | Chhabra Properties"
 );
 
-try {
-  const blogsRes = await fetch("https://chhhabra-1.onrender.com/api/blogs/", {
-    signal: AbortSignal.timeout(8000),
-  });
-  if (blogsRes.ok) {
-    const blogs = await blogsRes.json();
-    if (Array.isArray(blogs)) {
-      for (const b of blogs) {
-        if (!b || !b.title) continue;
-        const slug = b.slug || b.id;
-        if (slug) {
-          writeRoute(
-            `/blog/${slug}`,
-            b.title,
-            b.description || b.content || "",
-            b.image || DEFAULT_IMG,
-            `${b.title.trim()} | Chhabra Properties`
-          );
-        }
-      }
-    }
-  }
-} catch (e) {
-  console.log("Note: Remote blogs fetch skipped during prerender:", e.message);
+for (const b of published) {
+  writeRoute(
+    `/blog/${b.slug || b.id}`, b.title, b.description || b.content || "",
+    b.image || DEFAULT_IMG, `${b.title.trim()} | Chhabra Properties`
+  );
 }
 
 console.log(`\n🎉 Successfully prerendered ${count} map detail routes and blog routes (${generatedPaths.size} total static paths).`);
